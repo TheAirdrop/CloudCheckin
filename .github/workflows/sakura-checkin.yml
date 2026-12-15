@@ -1,31 +1,27 @@
 name: SakuraFrp Daily Check-in
-
 on:
   schedule:
-    # 北京时间每天 08:00 = UTC 00:00
     - cron: '0 0 * * *'
   workflow_dispatch:
-
 jobs:
   checkin:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install python-dotenv 'httpx[http2]' cryptography openai
-
       - name: Run SakuraFrp check-in
         env:
           SAKURAFRP_USERNAME: ${{ secrets.SAKURAFRP_USERNAME }}
           SAKURAFRP_PASSWORD: ${{ secrets.SAKURAFRP_PASSWORD }}
-          SAKURAFRP_MIMO_APIKEY: ${{ secrets.SAKURAFRP_MIMO_APIKEY }}
+          SAKURAFRP_MIMO_APIKEY: ${{ secrets.GH_TOKEN }}
+          AI_BASE_URL: 'https://models.inference.ai.azure.com'
+          AI_MODEL: 'gpt-4o'
+          AI_APIKEY: ${{ secrets.GH_TOKEN }}
           SAKURAFRP_NOTIFY: 'false'
         run: python -m sakurafrp.sakurafrp

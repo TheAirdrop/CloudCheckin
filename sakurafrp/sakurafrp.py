@@ -134,16 +134,21 @@ def _download_image(url: str) -> bytes:
 
 
 def _call_mimo(image_url: str, prompt: str, config: NatfrpConfig,
-               model: str = "mimo-v2.6-flash") -> str:
-    """Download a captcha image and send it to MiMo for recognition."""
+               model: str = "") -> str:
+    """Download a captcha image and send it to a vision model for recognition.
+    Supports MiMo (default) or any OpenAI-compatible endpoint via env vars:
+      AI_BASE_URL, AI_MODEL, AI_APIKEY (falls back to SAKURAFRP_MIMO_APIKEY)
+    """
+    import os as _os
     img_bytes = _download_image(image_url)
     b64 = base64.b64encode(img_bytes).decode("utf-8")
 
-    client = OpenAI(
-        api_key=config.mimo_apikey,
-        base_url="https://api.xiaomimimo.com/v1",
-    )
-    response = client.chat.completions.create(
+    base_url = _os.environ.get("AI_BASE_URL", "https://api.xiaomimimo.com/v1")
+    model = model or _os.environ.get("AI_MODEL", "mimo-v2.6-flash")
+    apikey = _os.environ.get("AI_APIKEY", "") or config.mimo_apikey
+
+    client = OpenAI(api_key=apikey, base_url=base_url)
+    kwargs = dict(
         model=model,
         messages=[{
             "role": "user",
@@ -154,8 +159,11 @@ def _call_mimo(image_url: str, prompt: str, config: NatfrpConfig,
             ],
         }],
         max_completion_tokens=1024,
-        extra_body={"thinking": {"type": "disabled"}},
     )
+    # MiMo accepts extra thinking param; GitHub Models does not.
+    if "xiaomimimo" in base_url:
+        kwargs["extra_body"] = {"thinking": {"type": "disabled"}}
+    response = client.chat.completions.create(**kwargs)
     return response.choices[0].message.content.strip()
 
 

@@ -163,8 +163,19 @@ def _call_mimo(image_url: str, prompt: str, config: NatfrpConfig,
                       headers={"Authorization": "Bearer " + apikey,
                                "Content-Type": "application/json"},
                       timeout=60.0)
+    print(f"  [AI] HTTP={resp.status_code} len={len(resp.content)} body={resp.text[:300]}", flush=True)
     resp.raise_for_status()
-    data = resp.json()
+    try:
+        data = resp.json()
+    except Exception:
+        # maybe SSE stream: extract first data: {...}
+        import re as _re
+        m = _re.search(r'data:\s*(\{.*?\})', resp.text, _re.S)
+        if m:
+            data = json.loads(m.group(1))
+        else:
+            print("  [AI] cannot parse response", flush=True)
+            return ""
     choices = data.get("choices") or []
     if not choices:
         print(f"  [AI] no choices: {str(data)[:200]}", flush=True)

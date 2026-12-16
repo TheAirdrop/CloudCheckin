@@ -488,6 +488,8 @@ def main() -> int:
         print(message, file=sys.stderr, flush=True)
         _notify_if_configured(message)
     except Exception as exc:
+        import traceback
+        traceback.print_exc()
         message = (
             "SakuraFrp check-in failed unexpectedly "
             f"({type(exc).__name__})"

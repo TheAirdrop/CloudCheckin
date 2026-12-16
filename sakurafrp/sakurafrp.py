@@ -161,7 +161,7 @@ def _call_mimo(image_url: str, prompt: str, config: NatfrpConfig,
     }
     resp = httpx.post(url, json=payload,
                       headers={"Authorization": "Bearer " + apikey,
-                               "Content-Type": "application/json"},
+                               "Content-Type": "application/json", "Accept": "application/json"},
                       timeout=60.0)
     print(f"  [AI] HTTP={resp.status_code} len={len(resp.content)} body={resp.text[:300]}", flush=True)
     resp.raise_for_status()

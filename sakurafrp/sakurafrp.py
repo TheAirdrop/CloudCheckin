@@ -164,7 +164,12 @@ def _call_mimo(image_url: str, prompt: str, config: NatfrpConfig,
     if "xiaomimimo" in base_url:
         kwargs["extra_body"] = {"thinking": {"type": "disabled"}}
     response = client.chat.completions.create(**kwargs)
-    return response.choices[0].message.content.strip()
+    msg = response.choices[0].message
+    content = msg.content or ""
+    if not content and hasattr(msg, "refusal") and msg.refusal:
+        content = msg.refusal
+    print(f"  [AI] raw_response: {content[:300]}", flush=True)
+    return str(content).strip()
 
 
 def _strip_json_fence(text: str) -> str:

@@ -135,10 +135,7 @@ def _download_image(url: str) -> bytes:
 
 def _call_mimo(image_url: str, prompt: str, config: NatfrpConfig,
                model: str = "") -> str:
-    """Download a captcha image and send it to a vision model for recognition.
-    Supports MiMo (default) or any OpenAI-compatible endpoint via env vars:
-      AI_BASE_URL, AI_MODEL, AI_APIKEY (falls back to SAKURAFRP_MIMO_APIKEY)
-    """
+    """Recognise captcha via raw HTTP (works with GitHub Models / MiMo)."""
     import os as _os
     img_bytes = _download_image(image_url)
     b64 = base64.b64encode(img_bytes).decode("utf-8")
@@ -147,30 +144,37 @@ def _call_mimo(image_url: str, prompt: str, config: NatfrpConfig,
     model = model or _os.environ.get("AI_MODEL", "mimo-v2.6-flash")
     apikey = _os.environ.get("AI_APIKEY", "") or config.mimo_apikey
 
-    client = OpenAI(api_key=apikey, base_url=base_url)
-    kwargs = dict(
-        model=model,
-        messages=[{
+    # normalize endpoint to full chat/completions URL
+    url = base_url.rstrip("/")
+    if not url.endswith("/chat/completions"):
+        url = url + "/chat/completions"
+    payload = {
+        "model": model,
+        "messages": [{
             "role": "user",
             "content": [
                 {"type": "text", "text": prompt},
-                {"type": "image_url",
-                 "image_url": {"url": f"data:image/png;base64,{b64}"}},
+                {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}},
             ],
         }],
-        max_completion_tokens=1024,
-    )
-    # MiMo accepts extra thinking param; GitHub Models does not.
-    if "xiaomimimo" in base_url:
-        kwargs["extra_body"] = {"thinking": {"type": "disabled"}}
-    response = client.chat.completions.create(**kwargs)
-    msg = response.choices[0].message
-    content = msg.content or ""
-    if not content and hasattr(msg, "refusal") and msg.refusal:
-        content = msg.refusal
-    print(f"  [AI] raw_response: {content[:300]}", flush=True)
+        "max_tokens": 1024,
+    }
+    resp = httpx.post(url, json=payload,
+                      headers={"Authorization": "Bearer " + apikey,
+                               "Content-Type": "application/json"},
+                      timeout=60.0)
+    resp.raise_for_status()
+    data = resp.json()
+    choices = data.get("choices") or []
+    if not choices:
+        print(f"  [AI] no choices: {str(data)[:200]}", flush=True)
+        return ""
+    msg = choices[0].get("message", {})
+    content = msg.get("content") or ""
+    if not content and msg.get("refusal"):
+        content = msg["refusal"]
+    print(f"  [AI] raw_response: {str(content)[:300]}", flush=True)
     return str(content).strip()
-
 
 def _strip_json_fence(text: str) -> str:
     text = text.strip()

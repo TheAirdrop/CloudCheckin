@@ -1,13 +1,22 @@
 name: Diag Vision API
 on: workflow_dispatch
+permissions:
+  contents: read
+  models: read
 jobs:
   diag:
     runs-on: ubuntu-latest
     steps:
-      - name: DNS + connectivity test
+      - name: Test GitHub Models call
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          for d in models.inference.ai.azure.com models.github.ai/inference api.xiaomimimo.com openrouter.ai api.openai.com; do
-            echo "=== $d ==="
-            getent hosts ${d%%/*} || echo "DNS_FAIL $d"
-            curl -sS -m 10 -o /dev/null -w "HTTP=%{http_code}\n" "https://${d}" || echo "CURL_FAIL $d"
-          done
+          echo "=== github.ai gpt-4o ==="
+          curl -sS -m 20 -X POST "https://models.github.ai/inference/chat/completions" \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/json" \
+            -d '{"model":"openai/gpt-4o","messages":[{"role":"user","content":"Reply OK"}],"max_tokens":20}' | head -c 500
+          echo ""
+          echo "=== azure with github token ==="
+          curl -sS -m 20 -X POST "https://models.inference.ai.azure.com/chat/completions" \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/json" \
+            -d '{"model":"gpt-4o","messages":[{"role":"user","content":"Reply OK"}],"max_tokens":20}' | head -c 500 || echo FAIL

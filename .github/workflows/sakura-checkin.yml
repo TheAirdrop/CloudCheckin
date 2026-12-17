@@ -2,6 +2,8 @@ name: SakuraFrp Daily Check-in
 on:
   schedule:
     - cron: '0 0 * * *'
+    - cron: '0 4 * * *'
+    - cron: '0 10 * * *'
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,7 +25,7 @@ jobs:
           SAKURAFRP_USERNAME: ${{ secrets.SAKURAFRP_USERNAME }}
           SAKURAFRP_PASSWORD: ${{ secrets.SAKURAFRP_PASSWORD }}
           SAKURAFRP_MIMO_APIKEY: ${{ github.token }}
-          AI_BASE_URL: 'https://models.inference.ai.azure.com'
+          AI_BASE_URL: 'https://models.github.ai/inference'
           AI_MODEL: 'openai/gpt-4o'
           AI_APIKEY: ${{ github.token }}
           SAKURAFRP_NOTIFY: 'false'

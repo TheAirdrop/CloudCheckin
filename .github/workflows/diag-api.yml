@@ -1,0 +1,13 @@
+name: Diag Vision API
+on: workflow_dispatch
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - name: DNS + connectivity test
+        run: |
+          for d in models.inference.ai.azure.com models.github.ai/inference api.xiaomimimo.com openrouter.ai api.openai.com; do
+            echo "=== $d ==="
+            getent hosts ${d%%/*} || echo "DNS_FAIL $d"
+            curl -sS -m 10 -o /dev/null -w "HTTP=%{http_code}\n" "https://${d}" || echo "CURL_FAIL $d"
+          done

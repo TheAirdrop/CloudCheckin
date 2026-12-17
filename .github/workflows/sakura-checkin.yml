@@ -19,9 +19,9 @@ jobs:
         env:
           SAKURAFRP_USERNAME: ${{ secrets.SAKURAFRP_USERNAME }}
           SAKURAFRP_PASSWORD: ${{ secrets.SAKURAFRP_PASSWORD }}
-          SAKURAFRP_MIMO_APIKEY: ${{ secrets.GH_TOKEN }}
+          SAKURAFRP_MIMO_APIKEY: ${{ github.token }}
           AI_BASE_URL: 'https://models.inference.ai.azure.com'
           AI_MODEL: 'openai/gpt-4o'
-          AI_APIKEY: ${{ secrets.GH_TOKEN }}
+          AI_APIKEY: ${{ github.token }}
           SAKURAFRP_NOTIFY: 'false'
         run: python -m sakurafrp.sakurafrp

@@ -127,10 +127,19 @@ def _follow_openid_redirect(client: httpx.Client) -> None:
 
 
 def _download_image(url: str) -> bytes:
-    """Download a captcha image from a GeeTest CDN URL."""
-    resp = httpx.get(url, timeout=15.0, follow_redirects=True)
-    resp.raise_for_status()
-    return resp.content
+    """Download a captcha image from a GeeTest CDN URL (with retries)."""
+    import time as _t
+    last = None
+    for attempt in range(5):
+        try:
+            resp = httpx.get(url, timeout=20.0, follow_redirects=True)
+            resp.raise_for_status()
+            return resp.content
+        except Exception as e:
+            last = e
+            print(f"  [IMG] attempt {attempt+1}/5 failed: {type(e).__name__}", flush=True)
+            _t.sleep(2)
+    raise last
 
 
 def _call_mimo(image_url: str, prompt: str, config: NatfrpConfig,

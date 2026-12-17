@@ -501,25 +501,24 @@ def _notify_if_configured(message: str) -> None:
 
 def main() -> int:
     load_dotenv()
-    try:
-        if check_in(NatfrpConfig.from_env()):
-            message = "SakuraFrp check-in successful"
-            print(message, flush=True)
-            _notify_if_configured(message)
-            return 0
-    except NatfrpError as exc:
-        message = f"SakuraFrp check-in failed: {exc}"
-        print(message, file=sys.stderr, flush=True)
-        _notify_if_configured(message)
-    except Exception as exc:
-        import traceback
-        traceback.print_exc()
-        message = (
-            "SakuraFrp check-in failed unexpectedly "
-            f"({type(exc).__name__})"
-        )
-        print(message, file=sys.stderr, flush=True)
-        _notify_if_configured(message)
+    import time as _time
+    last_exc = None
+    for attempt in range(1, 5):
+        try:
+            if check_in(NatfrpConfig.from_env()):
+                message = "SakuraFrp check-in successful"
+                print(message, flush=True)
+                _notify_if_configured(message)
+                return 0
+            else:
+                print(f"  attempt {attempt}/4: check_in returned false", flush=True)
+        except Exception as exc:
+            last_exc = exc
+            print(f"  attempt {attempt}/4 failed: {type(exc).__name__}: {exc}", flush=True)
+        _time.sleep(5)
+    message = f"SakuraFrp check-in failed after 4 attempts ({type(last_exc).__name__ if last_exc else 'unknown'})"
+    print(message, file=sys.stderr, flush=True)
+    _notify_if_configured(message)
     return 1
 
 
